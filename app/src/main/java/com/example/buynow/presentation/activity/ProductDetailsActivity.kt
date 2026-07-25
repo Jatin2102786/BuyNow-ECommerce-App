@@ -4,16 +4,18 @@ import android.content.Context
 import android.content.Intent
 import androidx.appcompat.app.AppCompatActivity
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.View
 import android.view.WindowManager
 import android.widget.*
-import androidx.constraintlayout.widget.ConstraintLayout
-import androidx.lifecycle.ViewModelProviders
+import androidx.activity.enableEdgeToEdge
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.bumptech.glide.Glide
+import androidx.viewpager2.widget.ViewPager2
 import com.example.buynow.presentation.adapter.ProductAdapter
+import com.example.buynow.presentation.adapter.ImageCarouselAdapter
 import com.example.buynow.R
 import com.example.buynow.data.model.Product
 import com.example.buynow.utils.DefaultCard.GetDefCard
@@ -21,27 +23,32 @@ import com.example.buynow.utils.Extensions.cardXXGen
 import com.example.buynow.utils.Extensions.toast
 import com.example.buynow.data.local.room.CartViewModel
 import com.example.buynow.data.local.room.ProductEntity
+import com.example.buynow.databinding.ActivityProductDetailsBinding
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.tabs.TabLayout
+import com.google.android.material.tabs.TabLayoutMediator
+import com.google.firebase.database.FirebaseDatabase
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import java.io.IOException
 
 class ProductDetailsActivity : AppCompatActivity() {
 
-    var productIndex: Int = -1
-    lateinit var ProductFrom: String
+    private var productIndex: Int = -1
+    private lateinit var ProductFrom: String
+    private var productId: String? = null
+
     private lateinit var cartViewModel: CartViewModel
-    private val TAG = "TAG"
-    lateinit var productImage_ProductDetailsPage: ImageView
+
+    // Updated view components
+    private lateinit var viewPagerProductImages: ViewPager2
+    private lateinit var tabLayoutIndicator: TabLayout
+
     lateinit var backIv_ProfileFrag: ImageView
     lateinit var productName_ProductDetailsPage: TextView
     lateinit var productPrice_ProductDetailsPage: TextView
     lateinit var productBrand_ProductDetailsPage: TextView
     lateinit var productDes_ProductDetailsPage: TextView
-    lateinit var RatingProductDetails: TextView
-    lateinit var productRating_singleProduct: RatingBar
-
-
 
     lateinit var RecomRecView_ProductDetailsPage: RecyclerView
     lateinit var newProductAdapter: ProductAdapter
@@ -52,204 +59,182 @@ class ProductDetailsActivity : AppCompatActivity() {
     var pPrice: Int = 0
     lateinit var pPid: String
     lateinit var pImage: String
-
     lateinit var cardNumber: String
-
+    private lateinit var binding: ActivityProductDetailsBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_product_details)
 
-        window?.addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
+        enableEdgeToEdge()
+        binding = ActivityProductDetailsBinding.inflate(layoutInflater)
+        setContentView(binding.root)
 
+//        window?.addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(v.paddingLeft, systemBars.top, v.paddingRight, v.paddingBottom)
+            insets
+        }
 
         productIndex = intent.getIntExtra("ProductIndex", -1)
         ProductFrom = intent.getStringExtra("ProductFrom").toString()
+        productId = intent.getStringExtra("ProductId")
 
-        productImage_ProductDetailsPage = findViewById(R.id.productImage_ProductDetailsPage)
+        initViews()
+
+        cardNumber = GetDefCard()
+        findViewById<TextView>(R.id.cardNumberProduct_Details).text =
+            if (cardNumber.isEmpty()) "You Have No Cards" else cardXXGen(cardNumber)
+
+        newProduct = arrayListOf()
+
+        loadProductPriority()
+
+        setupRecommendationRecyclerView()
+        setRecData()
+
+        backIv_ProfileFrag.setOnClickListener { onBackPressed() }
+
+        findViewById<Button>(R.id.addToCart_ProductDetailsPage).setOnClickListener {
+            showAddToCartBottomSheet()
+        }
+
+        findViewById<LinearLayout>(R.id.shippingAddress_productDetailsPage).setOnClickListener {
+            startActivity(Intent(this, PaymentMethodActivity::class.java))
+        }
+    }
+
+    private fun loadProductPriority() {
+        if (!productId.isNullOrEmpty() && productId != "null") {
+            val dbRef = FirebaseDatabase.getInstance().getReference("Products").child(productId!!)
+            dbRef.get().addOnSuccessListener { snapshot ->
+                val product = snapshot.getValue(Product::class.java)
+                if (product != null) {
+                    bindProductToUI(product)
+                } else {
+                    loadFromLocalJson()
+                }
+            }.addOnFailureListener {
+                loadFromLocalJson()
+            }
+        } else {
+            loadFromLocalJson()
+        }
+    }
+
+    private fun loadFromLocalJson() {
+        val fileJson = when (ProductFrom) {
+            "Cover" -> "CoverProducts.json"
+            "New" -> "NewProducts.json"
+            else -> "NewProducts.json"
+        }
+
+        val jsonString = getJsonData(this, fileJson)
+        if (jsonString != null) {
+            val listType = object : TypeToken<List<Product>>() {}.type
+            val products: List<Product> = Gson().fromJson(jsonString, listType)
+
+            if (productIndex != -1 && productIndex < products.size) {
+                bindProductToUI(products[productIndex])
+            } else {
+                toast("Product not found")
+            }
+        }
+    }
+
+    private fun bindProductToUI(product: Product) {
+        // Prepare image list: use productImagesList or fallback to single productImage
+        val images = if (product.productImagesList.isNotEmpty()) {
+            product.productImagesList
+        } else {
+            listOf(product.productImage)
+        }
+
+        // Setup Carousel
+        val carouselAdapter = ImageCarouselAdapter(images)
+        viewPagerProductImages.adapter = carouselAdapter
+
+        // Attach Dots Indicator
+        TabLayoutMediator(tabLayoutIndicator, viewPagerProductImages) { _, _ -> }.attach()
+
+        productName_ProductDetailsPage.text = product.productName
+        productPrice_ProductDetailsPage.text = "$" + product.productPrice
+        productBrand_ProductDetailsPage.text = product.productBrand
+        productDes_ProductDetailsPage.text = product.productDes
+
+        pName = product.productName
+        pPrice = try { product.productPrice.toInt() } catch (e: Exception) { 0 }
+        pPid = product.productId
+        pImage = product.productImage
+    }
+
+    private fun initViews() {
+        viewPagerProductImages = findViewById(R.id.viewPagerProductImages)
+        tabLayoutIndicator = findViewById(R.id.tabLayoutIndicator)
+
         productName_ProductDetailsPage = findViewById(R.id.productName_ProductDetailsPage)
         productPrice_ProductDetailsPage = findViewById(R.id.productPrice_ProductDetailsPage)
         productBrand_ProductDetailsPage = findViewById(R.id.productBrand_ProductDetailsPage)
         productDes_ProductDetailsPage = findViewById(R.id.productDes_ProductDetailsPage)
-        productRating_singleProduct = findViewById(R.id.productRating_singleProduct)
-        RatingProductDetails = findViewById(R.id.RatingProductDetails)
+
         RecomRecView_ProductDetailsPage = findViewById(R.id.RecomRecView_ProductDetailsPage)
         backIv_ProfileFrag = findViewById(R.id.backIv_ProfileFrag)
-        val addToCart_ProductDetailsPage: Button = findViewById(R.id.addToCart_ProductDetailsPage)
-        val shippingAddress_productDetailsPage:LinearLayout = findViewById(R.id.shippingAddress_productDetailsPage)
-        val cardNumberProduct_Details:TextView = findViewById(R.id.cardNumberProduct_Details)
+    }
 
-        cardNumber = GetDefCard()
+    // ... Rest of your existing functions (showAddToCartBottomSheet, setupRecommendationRecyclerView, setRecData, getJsonData) stay exactly the same ...
 
-        if(cardNumber == "" || cardNumber == null){
-            cardNumberProduct_Details.text = "You Have No Cards"
+    private fun showAddToCartBottomSheet() {
+        val bottomSheetDialog = BottomSheetDialog(this, R.style.BottomSheetDialogTheme)
+        val bottomSheetView = layoutInflater.inflate(R.layout.fragment_add_to_bag, null)
+
+        val quantityEt = bottomSheetView.findViewById<EditText>(R.id.quantityEtBottom)
+        qua = 1
+        quantityEt.setText(qua.toString())
+
+        bottomSheetView.findViewById<View>(R.id.addToCart_BottomSheet).setOnClickListener {
+            val finalQuantity = quantityEt.text.toString().toInt()
+            val totalPrice = pPrice * finalQuantity
+
+            cartViewModel = ViewModelProvider(this).get(CartViewModel::class.java)
+            cartViewModel.insert(ProductEntity(pName, finalQuantity, totalPrice, pPid, pImage))
+
+            toast("Added to Bag Successfully")
+            bottomSheetDialog.dismiss()
         }
-        else{
-            cardNumberProduct_Details.text = cardXXGen(cardNumber)
+
+        bottomSheetView.findViewById<LinearLayout>(R.id.minusLayout).setOnClickListener {
+            if (qua > 1) { qua--; quantityEt.setText(qua.toString()) }
+        }
+        bottomSheetView.findViewById<LinearLayout>(R.id.plusLayout).setOnClickListener {
+            if (qua < 10) { qua++; quantityEt.setText(qua.toString()) }
         }
 
+        bottomSheetDialog.setContentView(bottomSheetView)
+        bottomSheetDialog.show()
+    }
 
-        shippingAddress_productDetailsPage.setOnClickListener {
-            startActivity(Intent(this, PaymentMethodActivity::class.java))
-        }
-
-
-        newProduct = arrayListOf()
-        setProductData()
-        setRecData()
-
-        RecomRecView_ProductDetailsPage.layoutManager = LinearLayoutManager(
-            this,
-            LinearLayoutManager.HORIZONTAL, false
-        )
-        RecomRecView_ProductDetailsPage.setHasFixedSize(true)
+    private fun setupRecommendationRecyclerView() {
+        RecomRecView_ProductDetailsPage.layoutManager = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
         newProductAdapter = ProductAdapter(newProduct, this)
         RecomRecView_ProductDetailsPage.adapter = newProductAdapter
-
-        backIv_ProfileFrag.setOnClickListener {
-            onBackPressed()
-        }
-
-        addToCart_ProductDetailsPage.setOnClickListener {
-
-            val bottomSheetDialod = BottomSheetDialog(
-                this, R.style.BottomSheetDialogTheme
-            )
-
-            val bottomSheetView = LayoutInflater.from(applicationContext).inflate(
-                R.layout.fragment_add_to_bag,
-                findViewById<ConstraintLayout>(R.id.bottomSheet)
-            )
-
-            bottomSheetView.findViewById<View>(R.id.addToCart_BottomSheet).setOnClickListener {
-
-                pPrice *= bottomSheetView.findViewById<EditText>(R.id.quantityEtBottom).text.toString()
-                    .toInt()
-                addProductToBag()
-                bottomSheetDialod.dismiss()
-            }
-
-            bottomSheetView.findViewById<LinearLayout>(R.id.minusLayout).setOnClickListener {
-                if(bottomSheetView.findViewById<EditText>(R.id.quantityEtBottom).text.toString()
-                        .toInt() > 1){
-                    qua--
-                    bottomSheetView.findViewById<EditText>(R.id.quantityEtBottom).setText(qua.toString())
-                }
-            }
-
-            bottomSheetView.findViewById<LinearLayout>(R.id.plusLayout).setOnClickListener {
-                if(bottomSheetView.findViewById<EditText>(R.id.quantityEtBottom).text.toString()
-                        .toInt() < 10){
-                    qua++
-                    bottomSheetView.findViewById<EditText>(R.id.quantityEtBottom).setText(qua.toString())
-                }
-            }
-
-            bottomSheetDialod.setContentView(bottomSheetView)
-            bottomSheetDialod.show()
-        }
-
-    }
-
-    private fun addProductToBag() {
-
-        cartViewModel = ViewModelProviders.of(this).get(CartViewModel::class.java)
-
-        cartViewModel.insert(ProductEntity(pName, qua, pPrice, pPid, pImage))
-        toast("Add to Bag Successfully")
-    }
-
-    fun getJsonData(context: Context, fileName: String): String? {
-
-
-        val jsonString: String
-        try {
-            jsonString = context.assets.open(fileName).bufferedReader().use { it.readText() }
-        } catch (ioException: IOException) {
-            ioException.printStackTrace()
-            return null
-        }
-
-        return jsonString
-    }
-
-    private fun setProductData() {
-
-        var fileJson: String = ""
-
-        if (ProductFrom.equals("Cover")) {
-            fileJson = "CoverProducts.json"
-        }
-        if (ProductFrom.equals("New")) {
-            fileJson = "NewProducts.json"
-        }
-
-
-        val jsonFileString = this.let {
-
-            getJsonData(it, fileJson)
-        }
-
-        val gson = Gson()
-
-
-        val listCoverType = object : TypeToken<List<Product>>() {}.type
-
-        var coverD: List<Product> = gson.fromJson(jsonFileString, listCoverType)
-
-        Glide.with(applicationContext)
-            .load(coverD[productIndex].productImage)
-            .into(productImage_ProductDetailsPage)
-
-        productName_ProductDetailsPage.text = coverD[productIndex].productName
-        productPrice_ProductDetailsPage.text = "$" + coverD[productIndex].productPrice
-        productBrand_ProductDetailsPage.text = coverD[productIndex].productBrand
-        productDes_ProductDetailsPage.text = coverD[productIndex].productDes
-        productRating_singleProduct.rating = coverD[productIndex].productRating
-        RatingProductDetails.text = coverD[productIndex].productRating.toString() + " Rating on this Product."
-
-        pName = coverD[productIndex].productName
-        pPrice = coverD[productIndex].productPrice.toInt()
-        pPid = coverD[productIndex].productId
-        pImage = coverD[productIndex].productImage
-
     }
 
     private fun setRecData() {
+        val fileJson = if (ProductFrom == "Cover") "NewProducts.json" else "CoverProducts.json"
+        val jsonString = getJsonData(this, fileJson) ?: return
+        val products: List<Product> = Gson().fromJson(jsonString, object : TypeToken<List<Product>>() {}.type)
 
-
-        var fileJson: String = ""
-
-        if (ProductFrom.equals("Cover")) {
-            fileJson = "NewProducts.json"
-        }
-        if (ProductFrom.equals("New")) {
-            fileJson = "CoverProducts.json"
-        }
-
-
-        val jsonFileString = this.let {
-
-            getJsonData(it, fileJson)
-        }
-        val gson = Gson()
-
-        val listCoverType = object : TypeToken<List<Product>>() {}.type
-
-        var coverD: List<Product> = gson.fromJson(jsonFileString, listCoverType)
-
-        coverD.forEachIndexed { idx, person ->
-
-            if (idx < 9) {
-                newProduct.add(person)
-            }
-
-
-        }
-
-
+        newProduct.clear()
+        products.take(9).forEach { newProduct.add(it) }
+        newProductAdapter.notifyDataSetChanged()
     }
 
+    private fun getJsonData(context: Context, fileName: String): String? {
+        return try {
+            context.assets.open(fileName).bufferedReader().use { it.readText() }
+        } catch (e: IOException) {
+            null
+        }
+    }
 }
-
-

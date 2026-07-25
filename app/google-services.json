@@ -1,36 +1,46 @@
 {
   "project_info": {
-    "project_number": "178767886766",
-    "project_id": "buynow-2eaae",
-    "storage_bucket": "buynow-2eaae.appspot.com"
+    "project_number": "184592533488",
+    "firebase_url": "https://android2month-default-rtdb.firebaseio.com",
+    "project_id": "android2month",
+    "storage_bucket": "android2month.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:178767886766:android:c22072b91d3bb2003fb03f",
+        "mobilesdk_app_id": "1:184592533488:android:de453aef4a22032c853f35",
         "android_client_info": {
           "package_name": "com.example.buynow"
         }
       },
-      "oauth_client": [
-        {
-          "client_id": "178767886766-6ve8u7rj4ng3cmojr7c0debpijq8t1tj.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
+      "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyCvLW3zMMHeDbBekvpG1_KkbNwutqmnBAs"
+          "current_key": "AIzaSyCydFYRIwmq00E9O3w-8008uW86H_6drsI"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "178767886766-6ve8u7rj4ng3cmojr7c0debpijq8t1tj.apps.googleusercontent.com",
-              "client_type": 3
-            }
-          ]
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:184592533488:android:9022d6feb43bf225853f35",
+        "android_client_info": {
+          "package_name": "com.o7solutions.android_2_months"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCydFYRIwmq00E9O3w-8008uW86H_6drsI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
         }
       }
     }

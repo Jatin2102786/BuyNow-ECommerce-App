@@ -10,6 +10,7 @@ data class Product (
     val productHave:Boolean = false,
     val productBrand:String = "",
     val productImage:String = "",
+    val productImagesList: List<String> =emptyList(),
     val productCategory:String = "",
     val productNote:String = "",
 )

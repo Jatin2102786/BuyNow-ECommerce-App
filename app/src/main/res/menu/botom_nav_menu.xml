@@ -9,17 +9,34 @@
         android:id="@+id/shopMenu"
         android:title="Shop"
         android:icon="@drawable/ic_shopping_cart"/>
+<!--    <item-->
+<!--        android:id="@+id/bagMenu"-->
+<!--        android:title="Bag"-->
+<!--        android:icon="@drawable/ic_bag"/>-->
+
+<!--    <item-->
+<!--        android:id="@+id/videoFragment"-->
+<!--        android:title="Tutorials"-->
+<!--        android:icon="@android:drawable/presence_video_online"-->
+<!--        />-->
+<!--    <item-->
+<!--        android:id="@+id/favMenu"-->
+<!--        android:title="Favorites"-->
+<!--        android:icon="@drawable/ic_fav"/>-->
+
     <item
-        android:id="@+id/bagMenu"
-        android:title="Bag"
+        android:id="@+id/adminFragment"
+        android:title="Add"
+        android:icon="@android:drawable/ic_input_add"/>
+
+    <item
+        android:id="@+id/orderFragment"
+        android:title="Orders"
         android:icon="@drawable/ic_bag"/>
-    <item
-        android:id="@+id/favMenu"
-        android:title="Favorites"
-        android:icon="@drawable/ic_fav"/>
     <item
         android:id="@+id/profileMenu"
         android:title="Profile"
         android:icon="@drawable/ic_profile"/>
+
 
 </menu>

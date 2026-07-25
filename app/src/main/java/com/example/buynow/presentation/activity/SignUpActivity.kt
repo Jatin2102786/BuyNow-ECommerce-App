@@ -1,26 +1,20 @@
 package com.example.buynow.presentation.activity
 
-
 import android.app.ProgressDialog
 import android.content.Intent
-import androidx.appcompat.app.AppCompatActivity
 import android.os.Bundle
-
 import android.text.Editable
 import android.text.TextWatcher
-
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
-
+import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.example.buynow.R
 import com.example.buynow.data.model.User
-
 import com.example.buynow.utils.Extensions.toast
-
 import com.google.firebase.auth.FirebaseAuth
-
+import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.ktx.Firebase
 import kotlinx.coroutines.CoroutineScope
@@ -29,20 +23,18 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
-
-
 class SignUpActivity : AppCompatActivity() {
-
 
     private lateinit var fullName: EditText
     private lateinit var emailEt: EditText
     private lateinit var passEt: EditText
     private lateinit var CpassEt: EditText
+    private lateinit var progressDialog: ProgressDialog
 
-    private val userCollectionRef = Firebase.firestore.collection("Users")
-    val firebaseAuth: FirebaseAuth = FirebaseAuth.getInstance()
-
-    lateinit var progressDialog:ProgressDialog
+    // Firebase References
+    private val firebaseAuth: FirebaseAuth = FirebaseAuth.getInstance()
+    private val firestoreRef = Firebase.firestore.collection("Users")
+    private val realtimeRef = FirebaseDatabase.getInstance().getReference("Users")
 
     private val emailPattern = "[a-zA-Z0-9._-]+@[a-z]+\\.+[a-z]+"
 
@@ -50,255 +42,124 @@ class SignUpActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_sign_up)
 
-        val signUpBtn = findViewById<Button>(R.id.signUpBtn_signUpPage)
+        initViews()
+        textAutoCheck()
+
+        findViewById<TextView>(R.id.signInTv_signUpPage).setOnClickListener {
+            startActivity(Intent(this, LoginActivity::class.java))
+        }
+
+        findViewById<Button>(R.id.signUpBtn_signUpPage).setOnClickListener {
+            checkInput()
+        }
+    }
+
+    private fun initViews() {
         fullName = findViewById(R.id.nameEt_signUpPage)
         emailEt = findViewById(R.id.emailEt_signUpPage)
         passEt = findViewById(R.id.PassEt_signUpPage)
         CpassEt = findViewById(R.id.cPassEt_signUpPage)
-        val signInTv = findViewById<TextView>(R.id.signInTv_signUpPage)
-
-
-
         progressDialog = ProgressDialog(this)
-
-        textAutoCheck()
-
-        signInTv.setOnClickListener {
-            intent = Intent(this, LoginActivity::class.java)
-            startActivity(intent)
-        }
-
-
-        signUpBtn.setOnClickListener {
-            checkInput()
-
-        }
     }
 
     private fun textAutoCheck() {
+        val checkIcon = ContextCompat.getDrawable(applicationContext, R.drawable.ic_check)
 
         fullName.addTextChangedListener(object : TextWatcher {
-
             override fun afterTextChanged(s: Editable) {
-                if (fullName.text.isEmpty()){
-                    fullName.setCompoundDrawablesWithIntrinsicBounds(null, null, null, null)
-
-                }
-                else if (fullName.text.length >= 4){
-                    fullName.setCompoundDrawablesWithIntrinsicBounds(null, null, ContextCompat.getDrawable(applicationContext,
-                        R.drawable.ic_check
-                    ), null)
-                }
+                if (s.length >= 4) fullName.setCompoundDrawablesWithIntrinsicBounds(null, null, checkIcon, null)
+                else fullName.setCompoundDrawablesWithIntrinsicBounds(null, null, null, null)
             }
-
-            override fun beforeTextChanged(s: CharSequence, start: Int,
-                                           count: Int, after: Int) {
-
-                fullName.setCompoundDrawablesWithIntrinsicBounds(null, null, null, null)
-            }
-
-            override fun onTextChanged(s: CharSequence, start: Int,
-                                       before: Int, count: Int) {
-                if (count >= 4){
-                    fullName.setCompoundDrawablesWithIntrinsicBounds(null, null, ContextCompat.getDrawable(applicationContext,
-                        R.drawable.ic_check
-                    ), null)
-                }
-            }
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
         })
 
         emailEt.addTextChangedListener(object : TextWatcher {
-
             override fun afterTextChanged(s: Editable) {
-                if (emailEt.text.isEmpty()){
-                    emailEt.setCompoundDrawablesWithIntrinsicBounds(null, null, null, null)
-
-                }
-                else if (emailEt.text.matches(emailPattern.toRegex())) {
-                    emailEt.setCompoundDrawablesWithIntrinsicBounds(null, null, ContextCompat.getDrawable(applicationContext,
-                        R.drawable.ic_check
-                    ), null)
-                }
+                if (s.toString().matches(emailPattern.toRegex())) emailEt.setCompoundDrawablesWithIntrinsicBounds(null, null, checkIcon, null)
+                else emailEt.setCompoundDrawablesWithIntrinsicBounds(null, null, null, null)
             }
-
-            override fun beforeTextChanged(s: CharSequence, start: Int,
-                                           count: Int, after: Int) {
-
-                emailEt.setCompoundDrawablesWithIntrinsicBounds(null, null, null, null)
-            }
-
-            override fun onTextChanged(s: CharSequence, start: Int,
-                                       before: Int, count: Int) {
-                if (emailEt.text.matches(emailPattern.toRegex())) {
-                    emailEt.setCompoundDrawablesWithIntrinsicBounds(null, null, ContextCompat.getDrawable(applicationContext,
-                        R.drawable.ic_check
-                    ), null)
-                }
-            }
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
         })
 
         passEt.addTextChangedListener(object : TextWatcher {
-
             override fun afterTextChanged(s: Editable) {
-                if (passEt.text.isEmpty()){
-                    passEt.setCompoundDrawablesWithIntrinsicBounds(null, null, null, null)
-
-                }
-                else if (passEt.text.length > 5){
-                    passEt.setCompoundDrawablesWithIntrinsicBounds(null, null, ContextCompat.getDrawable(applicationContext,
-                        R.drawable.ic_check
-                    ), null)
-                }
+                if (s.length > 5) passEt.setCompoundDrawablesWithIntrinsicBounds(null, null, checkIcon, null)
+                else passEt.setCompoundDrawablesWithIntrinsicBounds(null, null, null, null)
             }
-
-            override fun beforeTextChanged(s: CharSequence, start: Int,
-                                           count: Int, after: Int) {
-
-                passEt.setCompoundDrawablesWithIntrinsicBounds(null, null, null, null)
-            }
-
-            override fun onTextChanged(s: CharSequence, start: Int,
-                                       before: Int, count: Int) {
-                if (count > 5){
-                    passEt.setCompoundDrawablesWithIntrinsicBounds(null, null, ContextCompat.getDrawable(applicationContext,
-                        R.drawable.ic_check
-                    ), null)
-                }
-            }
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
         })
 
         CpassEt.addTextChangedListener(object : TextWatcher {
-
             override fun afterTextChanged(s: Editable) {
-                if (CpassEt.text.isEmpty()){
-                    CpassEt.setCompoundDrawablesWithIntrinsicBounds(null, null, null, null)
-
-                }
-                else if (CpassEt.text.toString() == passEt.text.toString()){
-                    CpassEt.setCompoundDrawablesWithIntrinsicBounds(null, null, ContextCompat.getDrawable(applicationContext,
-                        R.drawable.ic_check
-                    ), null)
-                }
+                if (s.isNotEmpty() && s.toString() == passEt.text.toString()) CpassEt.setCompoundDrawablesWithIntrinsicBounds(null, null, checkIcon, null)
+                else CpassEt.setCompoundDrawablesWithIntrinsicBounds(null, null, null, null)
             }
-
-            override fun beforeTextChanged(s: CharSequence, start: Int,
-                                           count: Int, after: Int) {
-
-                CpassEt.setCompoundDrawablesWithIntrinsicBounds(null, null, null, null)
-            }
-
-            override fun onTextChanged(s: CharSequence, start: Int,
-                                       before: Int, count: Int) {
-                if (CpassEt.text.toString() == passEt.text.toString()){
-                    CpassEt.setCompoundDrawablesWithIntrinsicBounds(null, null, ContextCompat.getDrawable(applicationContext,
-                        R.drawable.ic_check
-                    ), null)
-                }
-            }
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
         })
-
     }
 
     private fun checkInput() {
-        if (fullName.text.isEmpty()){
-            toast("Name can't empty!")
-            return
-        }
-        if (emailEt.text.isEmpty()){
-            toast("Email can't empty!")
-            return
-        }
+        val name = fullName.text.toString().trim()
+        val email = emailEt.text.toString().trim()
+        val pass = passEt.text.toString().trim()
+        val cPass = CpassEt.text.toString().trim()
 
-        if (!emailEt.text.matches(emailPattern.toRegex())) {
-            toast("Enter Valid Email")
-            return
-        }
-        if(passEt.text.isEmpty()){
-            toast("Password can't empty!")
-            return
-        }
-        if (passEt.text.toString() != CpassEt.text.toString()){
-            toast("Password not Match")
-            return
-        }
+        if (name.isEmpty()) { toast("Name can't be empty!"); return }
+        if (!email.matches(emailPattern.toRegex())) { toast("Enter a valid email!"); return }
+        if (pass.length < 6) { toast("Password must be at least 6 characters!"); return }
+        if (pass != cPass) { toast("Passwords do not match!"); return }
 
-        signIn()
-
-
+        registerUser(email, pass, name)
     }
 
+    private fun registerUser(email: String, pass: String, name: String) {
+        progressDialog.apply {
+            setTitle("Please Wait")
+            setMessage("Creating Account...")
+            show()
+        }
 
-
-    private fun signIn() {
-
-        progressDialog.setTitle("Please Wait")
-        progressDialog.setMessage("Creating Account")
-        progressDialog.show()
-
-        val emailV: String = emailEt.text.toString()
-        val passV: String = passEt.text.toString()
-        val fullname : String = fullName.text.toString()
-            /*create a user*/
-        firebaseAuth.createUserWithEmailAndPassword(emailV,passV)
-
-                .addOnCompleteListener { task ->
-                    if (task.isSuccessful) {
-                        progressDialog.setMessage("Save User Data")
-
-
-                        val user = User(fullname,"",firebaseAuth.uid.toString(),emailV,"","")
-
-                        storeUserData(user)
-
-                        val intent = Intent(this, HomeActivity::class.java)
-                        startActivity(intent)
-                        finish()
-                    } else {
-                        progressDialog.dismiss()
-                        toast("failed to Authenticate !")
-                    }
+        firebaseAuth.createUserWithEmailAndPassword(email, pass)
+            .addOnCompleteListener { task ->
+                if (task.isSuccessful) {
+                    val uid = firebaseAuth.uid.toString()
+                    // Initialize User object with empty strings for phone/address if not provided yet
+                    val user = User(name, "", uid, email, "", "")
+                    storeUserData(user)
+                } else {
+                    progressDialog.dismiss()
+                    toast("Authentication failed: ${task.exception?.message}")
                 }
-
+            }
     }
 
     private fun storeUserData(user: User) = CoroutineScope(Dispatchers.IO).launch {
         try {
+            val uid = user.userUid
 
-            userCollectionRef.document(firebaseAuth.uid.toString()).set(user).await()
-            withContext(Dispatchers.Main){
-                toast("Data Saved")
+            // Parallel save to Firestore and Realtime Database
+            val firestoreTask = firestoreRef.document(uid).set(user)
+            val realtimeTask = realtimeRef.child(uid).setValue(user)
+
+            // Wait for both to finish
+            firestoreTask.await()
+            realtimeTask.await()
+
+            withContext(Dispatchers.Main) {
                 progressDialog.dismiss()
+                toast("Account created successfully!")
+                startActivity(Intent(this@SignUpActivity, HomeActivity::class.java))
+                finish()
             }
-
-        }catch (e:Exception){
-            withContext(Dispatchers.Main){
-                toast(""+ e.message.toString())
+        } catch (e: Exception) {
+            withContext(Dispatchers.Main) {
                 progressDialog.dismiss()
+                toast("Error saving data: ${e.message}")
             }
         }
     }
-
-//    private fun sendEmailVerification() {
-//        progressDialog.setMessage("Send Verification")
-//        firebaseUser?.let {
-//            it.sendEmailVerification().addOnCompleteListener { task ->
-//                if (task.isSuccessful) {
-//                    progressDialog.dismiss()
-//                    val intent = Intent(this, EmailVerifyActivity::class.java)
-//                    intent.putExtra("EmailAddress", emailEt.text.toString().trim())
-//                    intent.putExtra("loginPassword", passEt.text.toString().trim())
-//                    startActivity(intent)
-//                    finish()
-//                }
-//            }
-//                .addOnFailureListener {
-//                    progressDialog.dismiss()
-//                    toast("Verification Link Send failed")
-//                }
-//        }
-//    }
-
-
 }
-
-

@@ -19,6 +19,7 @@ import com.example.buynow.R
 
 import com.example.buynow.utils.FirebaseUtils.storageReference
 import com.example.buynow.data.local.room.Card.CardViewModel
+import com.example.buynow.presentation.activity.LoginActivity
 import com.example.buynow.presentation.activity.PaymentMethodActivity
 import com.example.buynow.presentation.activity.SettingsActivity
 import com.example.buynow.presentation.activity.ShipingAddressActivity
@@ -124,6 +125,39 @@ class ProfileFragment : Fragment() {
         settingCd_profileFrag.setOnClickListener {
             val intent = Intent(context, SettingsActivity::class.java)
             startActivity(intent)
+        }
+
+//        view.findViewById<CardView>(R.id.orderCard).setOnClickListener {
+//
+//        }
+
+        // ... existing code ...
+
+        view.findViewById<CardView>(R.id.orderCard).setOnClickListener {
+            // 1. Create the instance of OrderFragment
+            val orderFragment = OrderFragment()
+
+            // 2. Start Fragment Transaction
+            val transaction = requireActivity().supportFragmentManager.beginTransaction()
+
+            // 3. Replace the fragment.
+            // IMPORTANT: R.id.fragment_container should be the ID of the FrameLayout
+            // or FragmentContainerView in your activity_main.xml
+            transaction.replace(R.id.nav_host_fragment, orderFragment)
+
+            // 4. Add to back stack so pressing back returns to Profile
+            transaction.addToBackStack(null)
+
+            // 5. Commit
+            transaction.commit()
+        }
+
+// ... existing code ...
+
+        view.findViewById<Button>(R.id.logoutBtn).setOnClickListener {
+            FirebaseAuth.getInstance().signOut()
+            startActivity(Intent(requireActivity(), LoginActivity::class.java))
+            requireActivity().finishAffinity()
         }
 
 

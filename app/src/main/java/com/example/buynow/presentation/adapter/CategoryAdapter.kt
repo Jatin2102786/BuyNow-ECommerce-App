@@ -14,7 +14,7 @@ import com.example.buynow.data.model.Category
 
 import com.example.buynow.R
 
-class CategoryAdapter(var ctx: Context, private val categoryList: ArrayList<Category>) :RecyclerView.Adapter<CategoryAdapter.ViewHolder>(){
+class CategoryAdapter(var ctx: Context, private val categoryList: ArrayList<Category>,private val onItemClick: (Category) -> Unit ) :RecyclerView.Adapter<CategoryAdapter.ViewHolder>(){
 
 
 
@@ -34,6 +34,9 @@ class CategoryAdapter(var ctx: Context, private val categoryList: ArrayList<Cate
         Glide.with(ctx)
             .load(item.Image)
             .into(holder.categoryImage_CateSingle)
+        holder.itemView.setOnClickListener {
+            onItemClick(item)
+        }
 
     }
 

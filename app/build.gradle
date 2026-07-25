@@ -56,6 +56,9 @@ android {
         buildConfig = true
     }
 
+
+    buildFeatures.viewBinding = true
+
 }
 
 dependencies {
@@ -69,13 +72,13 @@ dependencies {
     implementation 'androidx.legacy:legacy-support-v4:1.0.0'
 
     implementation 'de.hdodenhof:circleimageview:3.1.0'
-    
+
     //noinspection GradleCompatible
     implementation 'com.android.support:design:28.0.0'
     implementation 'com.google.firebase:firebase-storage-ktx:21.0.1'
 
     implementation 'com.github.bumptech.glide:glide:4.13.2'
-
+    implementation("com.google.ai.client.generativeai:generativeai:0.9.0")
     implementation 'org.tensorflow:tensorflow-lite:2.10.0'
     implementation 'org.tensorflow:tensorflow-lite-support:0.4.3'
     implementation 'org.tensorflow:tensorflow-lite-metadata:0.1.0-rc2'
@@ -96,6 +99,7 @@ dependencies {
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.6.1'
 
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.7.3'
+    implementation("io.appwrite:sdk-for-android:12.0.0") // Check for the latest version
 
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.6.1'
@@ -104,7 +108,9 @@ dependencies {
     implementation 'androidx.room:room-runtime:2.6.1'
     kapt 'androidx.room:room-compiler:2.6.1'
     implementation 'androidx.room:room-ktx:2.6.1'
+    implementation 'com.razorpay:checkout:1.6.33'
 
+    implementation 'org.dhatim:fastexcel:0.18.4'
     //Live data and life cycles
     implementation 'androidx.lifecycle:lifecycle-extensions:2.2.0'
     implementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7'
